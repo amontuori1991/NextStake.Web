@@ -16,5 +16,6 @@ namespace NextStake.Web.Data
 
         public DbSet<League> Leagues { get; set; }
 
+        public DbSet<Analyses> Analyses { get; set; }
     }
 }

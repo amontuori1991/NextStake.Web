@@ -1,0 +1,86 @@
+﻿@{
+    Layout = null;
+}
+
+<style>
+    /* Stili CSS per il pop-up */
+    .team-info-header {
+        border-bottom: 2px solid #445a70;
+        padding-bottom: 10px;
+        margin-bottom: 20px;
+    }
+
+    .team-info-body {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+        .team-info-body table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .team-info-body th, .team-info-body td {
+            padding: 8px;
+            border-bottom: 1px solid #445a70;
+            text-align: center;
+        }
+
+        .team-info-body th {
+            background-color: #445a70;
+            font-weight: bold;
+        }
+
+    .selected-match-row {
+        background-color: #3498db;
+    }
+
+    .close-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 1.5em;
+        color: white;
+        cursor: pointer;
+    }
+</style>
+
+<div class="team-info-header">
+    <h2>Dettagli Squadra: @ViewBag.TeamName</h2>
+</div>
+
+<div class="team-info-body">
+    <div class="last-matches">
+        <h3>Ultimi 5 Risultati</h3>
+        <table id="lastMatchesTable">
+            <thead>
+                <tr>
+                    <th>Data</th>
+                    <th>Partita</th>
+                    <th>Risultato</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (ViewBag.Last5Matches != null)
+                {
+                    @foreach (var match in ViewBag.Last5Matches)
+                    {
+                        string rowClass = match.IsSelected ? "selected-match-row" : "";
+                        <tr class="@rowClass">
+                            <td>@match.Date</td>
+                            <td>@match.HomeTeamName - @match.AwayTeamName</td>
+                            <td>@match.HomeGoal - @match.AwayGoal</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="3">Nessuna partita trovata.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,24 @@
+﻿@{
+    ViewData["Title"] = "Dettagli Squadra";
+    Layout = "~/Views/Shared/_BlackLayout.cshtml";
+}
+
+<div class="team-info-container">
+    <h1>Dettagli Squadra</h1>
+    <p>Team ID: @ViewBag.TeamId</p>
+    <p>League ID: @ViewBag.LeagueId</p>
+    <p>Season: @ViewBag.Season</p>
+    <p>Match ID: @ViewBag.MatchId</p>
+
+</div>
+
+<style>
+    /* Aggiungi stili per il contenitore qui */
+    .team-info-container {
+        background-color: #0c2c40;
+        color: #00ffff;
+        padding: 20px;
+        margin: 20px;
+        border-radius: 10px;
+    }
+</style>
