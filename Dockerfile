@@ -1,19 +1,25 @@
-# Use the official .NET SDK image for build
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+# 1. Base image ASP.NET
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
 WORKDIR /app
+EXPOSE 80
 
-# Copy csproj and restore
-COPY *.sln .
-COPY NextStake.Web/*.csproj ./NextStake.Web/
+# 2. SDK image per build
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+# 3. Copia solution e csproj (tutti nella root)
+COPY *.sln ./
+COPY *.csproj ./
+
+# 4. Restore
 RUN dotnet restore
 
-# Copy everything else and build
-COPY . .
-WORKDIR /app/NextStake.Web
-RUN dotnet publish -c Release -o out
+# 5. Copia tutto e pubblica
+COPY . ./
+RUN dotnet publish -c Release -o /app/publish
 
-# Runtime image
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+# 6. Runtime finale
+FROM base AS final
 WORKDIR /app
-COPY --from=build /app/NextStake.Web/out ./
+COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "NextStake.Web.dll"]
