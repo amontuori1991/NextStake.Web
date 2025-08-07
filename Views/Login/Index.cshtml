@@ -1,0 +1,94 @@
+﻿@inject IConfiguration Configuration
+
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NextStake - Login</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/login.css" />
+</head>
+<body>
+    <div class="login-container">
+        <img src="~/images/logo.png" alt="Gorilla Logo" class="logo" />
+
+        <form method="post" asp-controller="Login" asp-action="Authenticate">
+            <div class="form-row">
+                <label for="username">Username:</label>
+                <input type="text" name="username" id="username" required />
+            </div>
+
+            <div class="form-row">
+                <label for="password">Password:</label>
+                <input type="password" name="password" id="password" required />
+            </div>
+
+            <button type="submit" class="login-button">Login</button>
+        </form>
+    </div>
+
+    <footer class="footer">
+        <div class="social-icons">
+            <a href="https://www.instagram.com/nextstakeai?igsh=MWgzczJ6aHdhdA%3D%3D&utm_source=qr" target="_blank">
+                <i class="fab fa-instagram"></i>
+            </a>
+            <a href="https://t.me/+qnDtTXkY9Z02MGI8" target="_blank">
+                <i class="fab fa-telegram"></i>
+            </a>
+        </div>
+        <p class="footer-text">Made with <i class="fa fa-heart"></i> by Team NextStake</p>
+        <div class="right-icons">
+            <i class="fa fa-cog settings-icon" onclick="showModal('Funzionalità in arrivo!')"></i>
+            <i class="fa fa-power-off power-icon" onclick="window.location.href='/Logout'"></i>
+        </div>
+    </footer>
+
+    <!-- Finestra modale personalizzata -->
+    <div id="customModal" class="custom-modal">
+        <div class="custom-modal-content">
+            <span class="custom-modal-close" onclick="closeModal()">&times;</span>
+            <p id="customModalText">Testo del messaggio</p>
+        </div>
+    </div>
+
+    <!-- Script per mostrare/chiudere modale -->
+    <script>
+        function showModal(message) {
+            document.getElementById('customModalText').textContent = message;
+            document.getElementById('customModal').style.display = "block";
+        }
+
+        function closeModal() {
+            document.getElementById('customModal').style.display = "none";
+        }
+
+        window.onclick = function (event) {
+            var modal = document.getElementById('customModal');
+            if (event.target === modal) {
+                modal.style.display = "none";
+            }
+        }
+    </script>
+    @if (bool.TryParse(Configuration["DatabaseDownloaded"], out var downloaded) && downloaded)
+{
+    <div id="db-overlay">
+        <div class="db-message">
+            💾 Download del database in corso...
+        </div>
+    </div>
+
+    <script>
+        setTimeout(() => {
+            const overlay = document.getElementById('db-overlay');
+            if (overlay) overlay.style.display = 'none';
+        }, 3000); // Nascondi dopo 3 secondi
+    </script>
+}
+
+
+</body>
+</html>

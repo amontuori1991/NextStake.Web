@@ -1,0 +1,202 @@
+﻿body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #1d2533; /* sfondo generale */
+    color: white;
+}
+
+.login-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    height: 100vh;
+    padding-top: 50px;
+}
+
+.logo {
+    width: 280px;
+    height: auto;
+    margin-bottom: 30px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.form-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 15px;
+}
+
+    .form-row label {
+        width: 100px;
+        text-align: right;
+        margin-right: 10px;
+        color: white;
+        font-weight: bold;
+    }
+
+    .form-row input {
+        width: 250px;
+        height: 36px;
+        padding: 5px 10px;
+        background-color: #122540; /* blu scuro */
+        border: 1px solid #39506b;
+        border-radius: 5px;
+        color: white;
+        font-size: 14px;
+    }
+
+        .form-row input::placeholder {
+            color: #ccc;
+        }
+
+.login-button {
+    height: 36px;
+    width: 120px; /* più stretto */
+    background-color: #007bff;
+    color: white;
+    font-weight: bold;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.2s ease-in-out;
+    margin-top: 10px;
+}
+
+    .login-button:hover {
+        background-color: #0056b3;
+    }
+
+footer.footer {
+    position: fixed;
+    bottom: 10px;
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+    padding: 0 30px; /* aumentato da 20px */
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+
+.footer .social-icons a,
+.footer .right-icons i {
+    color: white;
+    font-size: 20px;
+    margin: 0 5px;
+    text-decoration: none;
+}
+
+.footer-text {
+    text-align: center;
+    flex-grow: 1;
+    font-size: 14px;
+}
+
+.settings-icon,
+.power-icon {
+    cursor: pointer;
+}
+/* Modale Generale */
+.custom-modal {
+    display: none;
+    position: fixed;
+    z-index: 999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+.custom-modal-content {
+    background-color: #1e2a38;
+    color: white;
+    margin: 15% auto;
+    padding: 20px 30px;
+    border: 1px solid #ccc;
+    border-radius: 12px;
+    width: 300px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    font-family: 'Segoe UI', sans-serif;
+}
+
+.custom-modal-close {
+    color: #aaa;
+    float: right;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+    .custom-modal-close:hover,
+    .custom-modal-close:focus {
+        color: white;
+        text-decoration: none;
+    }
+/* Effetto hover su tutte le icone */
+.social-icons i,
+.right-icons i {
+    transition: color 0.3s ease, transform 0.2s ease;
+}
+
+    .social-icons i:hover {
+        color: #ff2e63; /* rosa acceso/Instagram style */
+        transform: scale(1.2);
+    }
+
+.right-icons .settings-icon:hover {
+    color: #3498db; /* blu chiaro */
+    transform: rotate(20deg) scale(1.2);
+}
+
+.right-icons .power-icon:hover {
+    color: #e74c3c; /* rosso chiaro */
+    transform: scale(1.2);
+}
+
+/* Effetto Instagram con gradiente reale */
+.social-icons i.fa-instagram:hover {
+    background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transform: scale(1.2);
+}
+
+/* Telegram blu classico */
+.social-icons i.fa-telegram:hover {
+    color: #0088cc;
+    transform: scale(1.2);
+}
+#db-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.75);
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.db-message {
+    color: white;
+    font-size: 1.5rem;
+    background: #333;
+    padding: 20px 30px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px black;
+}
