@@ -197,10 +197,28 @@
         cursor: pointer;
         color: #c0392b;
     }
+
+    .match-icons-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+    }
+
+    .team-icons {
+        display: flex;
+        gap: 6px;
+    }
+
+    .match-ball-icon {
+        width: 24px;
+        height: 24px;
+    }
 </style>
 
 <div class="dashboard-wrapper">
-
     <div class="dashboard-left">
         <div class="calendar-container">
             <div class="calendar-header">
@@ -246,12 +264,24 @@
                  data-show-errors="false"
                  data-show-logos="true">
             </div>
-
         </div>
 
-        <div class="head-to-head">
-            <button class="btn-head">Testa a Testa</button>
-            <div class="ball-icons"></div>
+        <div class="match-icons-container">
+            <div class="team-icons" id="homeTeamIcons">
+                @for (int i = 1; i <= 5; i++)
+                {
+                    <img src="~/images/Drow.png" class="match-ball-icon" id="homeBall@(i)" />
+                }
+            </div>
+
+            <button class="h2h-button" id="btnTestaATesta">Testa a Testa</button>
+
+            <div class="team-icons" id="awayTeamIcons">
+                @for (int i = 1; i <= 5; i++)
+                {
+                    <img src="~/images/Drow.png" class="match-ball-icon" id="awayBall@(i)" />
+                }
+            </div>
         </div>
 
         <div class="analysis-controls">
@@ -313,228 +343,288 @@
     </div>
 </div>
 
-<script>
-    const calendarGrid = document.getElementById("calendarGrid");
-    const calendarMonth = document.getElementById("calendarMonth");
-    const todayDate = document.getElementById("todayDate");
-    const tbody = document.querySelector('.matches-table tbody');
+@section Scripts {
+    <script>
+        const calendarGrid = document.getElementById("calendarGrid");
+        const calendarMonth = document.getElementById("calendarMonth");
+        const todayDate = document.getElementById("todayDate");
+        const tbody = document.querySelector('.matches-table tbody');
 
-    let currentDate = new Date();
-    let currentSeason = null;
+        let currentDate = new Date();
+        let currentSeason = null;
 
-    function formatDateForQuery(date) {
-        const yyyy = date.getFullYear();
-        const mm = String(date.getMonth() + 1).padStart(2, '0');
-        const dd = String(date.getDate()).padStart(2, '0');
-        return `${yyyy}-${mm}-${dd}`;
-    }
-
-    function fetchMatchesByDate(dateString) {
-        fetch(`/Home/GetMatchesByDate?date=${dateString}`)
-            .then(response => response.json())
-            .then(data => {
-                tbody.innerHTML = '';
-                if (data.length === 0) {
-                    const row = document.createElement('tr');
-                    const cell = document.createElement('td');
-                    cell.colSpan = 4;
-                    cell.textContent = "Nessuna partita trovata";
-                    row.appendChild(cell);
-                    tbody.appendChild(row);
-                    loadMatchWidget(null);
-                    return;
-                }
-
-                data.forEach(match => {
-                    const row = document.createElement('tr');
-                    row.setAttribute('data-match-id', match.id);
-                    row.innerHTML = `
-                        <td>${match.id}</td>
-                        <td>${match.partita}</td>
-                        <td>${match.data}</td>
-                        <td>${match.risultato}</td>
-                    `;
-                    row.onclick = () => {
-                        document.querySelectorAll('.matches-table tbody tr').forEach(r => r.classList.remove('selected-match'));
-                        row.classList.add('selected-match');
-                        loadMatchWidget(match.id);
-                    };
-                    tbody.appendChild(row);
-                });
-
-                if (data.length > 0) {
-                    const firstMatchRow = tbody.querySelector('tr');
-                    firstMatchRow.classList.add('selected-match');
-                    loadMatchWidget(data[0].id);
-                }
-            })
-            .catch(error => console.error('Errore nel recupero partite:', error));
-    }
-
-    function changeMonth(offset) {
-        currentDate.setMonth(currentDate.getMonth() + offset);
-        renderCalendar();
-    }
-
-    function renderCalendar() {
-        const year = currentDate.getFullYear();
-        const month = currentDate.getMonth();
-        const firstDay = new Date(year, month, 1);
-        const lastDay = new Date(year, month + 1, 0);
-        const today = new Date();
-
-        calendarGrid.innerHTML = "";
-
-        const weekdays = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
-        weekdays.forEach(day => {
-            const div = document.createElement("div");
-            div.classList.add("day-header");
-            div.textContent = day;
-            calendarGrid.appendChild(div);
-        });
-
-        for (let i = 0; i < (firstDay.getDay() + 6) % 7; i++) {
-            const empty = document.createElement("div");
-            empty.classList.add("empty");
-            calendarGrid.appendChild(empty);
+        function formatDateForQuery(date) {
+            const yyyy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            const dd = String(date.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
         }
 
-        for (let d = 1; d <= lastDay.getDate(); d++) {
-            const day = document.createElement("div");
-            day.classList.add("calendar-day");
-            day.textContent = d;
-
-            const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
-            if (isToday) day.classList.add("today");
-
-            day.onclick = () => {
-                document.querySelectorAll(".calendar-day").forEach(el => el.classList.remove("selected"));
-                day.classList.add("selected");
-
-                const selectedDate = new Date(year, month, d);
-                const formattedDate = formatDateForQuery(selectedDate);
-                fetchMatchesByDate(formattedDate);
-            };
-
-            calendarGrid.appendChild(day);
+        function loadMatchWidget(matchId) {
+            const container = document.querySelector('.match-widget');
+            container.innerHTML = '';
+            if (!matchId) {
+                container.innerHTML = '<p style="text-align: center; margin-top: 50px;">Seleziona una partita per visualizzare i dettagli.</p>';
+                return;
+            }
+            const widgetDiv = document.createElement('div');
+            widgetDiv.id = 'wg-api-football-game';
+            widgetDiv.setAttribute('data-host', 'v3.football.api-sports.io');
+            widgetDiv.setAttribute('data-key', '9146b11baf44d94af6e14d347213d63a');
+            widgetDiv.setAttribute('data-id', matchId);
+            widgetDiv.setAttribute('data-theme', 'dark');
+            widgetDiv.setAttribute('data-refresh', '15');
+            widgetDiv.setAttribute('data-show-errors', 'false');
+            widgetDiv.setAttribute('data-show-logos', 'true');
+            container.appendChild(widgetDiv);
+            const oldScript = document.querySelector('.match-widget script');
+            if (oldScript) {
+                oldScript.remove();
+            }
+            const newScript = document.createElement('script');
+            newScript.type = 'module';
+            newScript.src = `https://widgets.api-sports.io/2.0.3/widgets.js?v=${new Date().getTime()}`;
+            container.appendChild(newScript);
         }
 
-        const monthNames = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-        calendarMonth.textContent = `${monthNames[month]} ${year}`;
-        todayDate.textContent = today.toLocaleDateString('it-IT');
-    }
-
-    function loadLeagues() {
-        fetch('/Home/GetLeagues')
-            .then(response => response.json())
-            .then(data => {
-                const select = document.getElementById("leghe");
-                select.innerHTML = '<option value="">-- Seleziona Lega --</option>';
-                data.forEach(league => {
-                    const option = document.createElement("option");
-                    option.value = league.id;
-                    option.textContent = league.name;
-                    select.appendChild(option);
-                });
-            });
-    }
-
-    document.getElementById("leghe").addEventListener("change", function () {
-        const leagueId = this.value;
-        const giornataSelect = document.getElementById("giornata");
-        if (leagueId) {
-            fetch(`/Home/GetRoundsByLeague?leagueId=${leagueId}`)
+        function aggiornaPalloni(teamId, isHome, season, leagueId) {
+            fetch(`/Home/GetLast5MatchesResults?teamId=${teamId}&leagueId=${leagueId}&season=${season}`)
                 .then(response => response.json())
                 .then(data => {
-                    giornataSelect.innerHTML = '';
-                    if (!data.success || data.rounds.length === 0) {
-                        const option = document.createElement("option");
-                        option.textContent = "Nessuna giornata disponibile";
-                        giornataSelect.appendChild(option);
-                        fetchMatchesByLeagueAndRound(null, null);
+                    const containerIdPrefix = isHome ? "home" : "away";
+                    for (let i = 0; i < 5; i++) {
+                        const img = document.getElementById(`${containerIdPrefix}Ball${i + 1}`);
+                        if (i < data.length) {
+                            const result = data[i];
+                            let imgSrc = "";
+                            if (result === "Won") imgSrc = "/images/Won.png";
+                            else if (result === "Lost") imgSrc = "/images/Lost.png";
+                            else if (result === "Drow") imgSrc = "/images/Drow.png";
+                            img.src = imgSrc;
+                        } else {
+                            img.src = "/images/Drow.png";
+                        }
+                    }
+                })
+                .catch(err => console.error("Errore nel recupero dei risultati delle ultime partite:", err));
+        }
+
+        function aggiornaPalloniDaMatch(match) {
+            if (!match) {
+                for (let i = 1; i <= 5; i++) {
+                    document.getElementById(`homeBall${i}`).src = "/images/Drow.png";
+                    document.getElementById(`awayBall${i}`).src = "/images/Drow.png";
+                }
+                return;
+            }
+            const season = match.season;
+            const leagueId = match.leagueId;
+            const homeId = match.homeId;
+            const awayId = match.awayId;
+            aggiornaPalloni(homeId, true, season, leagueId);
+            aggiornaPalloni(awayId, false, season, leagueId);
+        }
+
+        function fetchMatchesByDate(dateString) {
+            fetch(`/Home/GetMatchesByDate?date=${dateString}`)
+                .then(response => response.json())
+                .then(data => {
+                    tbody.innerHTML = '';
+                    if (data.length === 0) {
+                        const row = document.createElement('tr');
+                        const cell = document.createElement('td');
+                        cell.colSpan = 4;
+                        cell.textContent = "Nessuna partita trovata";
+                        row.appendChild(cell);
+                        tbody.appendChild(row);
+                        loadMatchWidget(null);
+                        aggiornaPalloniDaMatch(null);
                         return;
                     }
-                    currentSeason = data.season;
-                    data.rounds.forEach(round => {
-                        const option = document.createElement("option");
-                        option.value = round;
-                        option.textContent = round;
-                        giornataSelect.appendChild(option);
+                    data.forEach(match => {
+                        const row = document.createElement('tr');
+                        row.setAttribute('data-match-id', match.id);
+                        row.innerHTML = `
+                            <td>${match.id}</td>
+                            <td>${match.partita}</td>
+                            <td>${match.data}</td>
+                            <td>${match.risultato}</td>
+                        `;
+                        row.onclick = () => {
+                            document.querySelectorAll('.matches-table tbody tr').forEach(r => r.classList.remove('selected-match'));
+                            row.classList.add('selected-match');
+                            loadMatchWidget(match.id);
+                            aggiornaPalloniDaMatch(match);
+                        };
+                        tbody.appendChild(row);
                     });
-                    giornataSelect.value = data.rounds[0];
-                    giornataSelect.dispatchEvent(new Event("change"));
-                });
-        }
-    });
-
-    document.getElementById("giornata").addEventListener("change", function () {
-        const leagueId = document.getElementById("leghe").value;
-        const round = this.value;
-        fetchMatchesByLeagueAndRound(leagueId, round);
-    });
-
-    function fetchMatchesByLeagueAndRound(leagueId, round) {
-        if (!leagueId || !round) {
-            tbody.innerHTML = '';
-            const row = document.createElement('tr');
-            const cell = document.createElement('td');
-            cell.colSpan = 4;
-            cell.textContent = "Nessuna partita trovata";
-            row.appendChild(cell);
-            tbody.appendChild(row);
-            loadMatchWidget(null);
-            return;
+                    if (data.length > 0) {
+                        const firstMatch = data[0];
+                        const firstMatchRow = tbody.querySelector('tr');
+                        firstMatchRow.classList.add('selected-match');
+                        loadMatchWidget(firstMatch.id);
+                        aggiornaPalloniDaMatch(firstMatch);
+                    }
+                })
+                .catch(error => console.error('Errore nel recupero partite:', error));
         }
 
-        fetch(`/Home/GetMatchesByLeagueAndRound?leagueId=${leagueId}&round=${round}`)
-            .then(response => response.json())
-            .then(data => {
-                tbody.innerHTML = '';
-                if (data.length === 0) {
-                    const row = document.createElement('tr');
-                    const cell = document.createElement('td');
-                    cell.colSpan = 4;
-                    cell.textContent = "Nessuna partita trovata";
-                    row.appendChild(cell);
-                    tbody.appendChild(row);
-                    loadMatchWidget(null);
-                    return;
-                }
+        function changeMonth(offset) {
+            currentDate.setMonth(currentDate.getMonth() + offset);
+            renderCalendar();
+        }
 
-                data.forEach(match => {
-                    const row = document.createElement('tr');
-                    row.setAttribute('data-match-id', match.id);
-                    row.innerHTML = `
-                        <td>${match.id}</td>
-                        <td>${match.partita}</td>
-                        <td>${match.data}</td>
-                        <td>${match.risultato}</td>
-                    `;
-                    row.onclick = () => {
-                        document.querySelectorAll('.matches-table tbody tr').forEach(r => r.classList.remove('selected-match'));
-                        row.classList.add('selected-match');
-                        loadMatchWidget(match.id);
-                    };
-                    tbody.appendChild(row);
-                });
-
-                if (data.length > 0) {
-                    const firstMatchRow = tbody.querySelector('tr');
-                    firstMatchRow.classList.add('selected-match');
-                    loadMatchWidget(data[0].id);
-                }
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const today = new Date();
+            calendarGrid.innerHTML = "";
+            const weekdays = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+            weekdays.forEach(day => {
+                const div = document.createElement("div");
+                div.classList.add("day-header");
+                div.textContent = day;
+                calendarGrid.appendChild(div);
             });
-    }
+            for (let i = 0; i < (firstDay.getDay() + 6) % 7; i++) {
+                const empty = document.createElement("div");
+                empty.classList.add("empty");
+                calendarGrid.appendChild(empty);
+            }
+            for (let d = 1; d <= lastDay.getDate(); d++) {
+                const day = document.createElement("div");
+                day.classList.add("calendar-day");
+                day.textContent = d;
+                const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+                if (isToday) day.classList.add("today");
+                day.onclick = () => {
+                    document.querySelectorAll(".calendar-day").forEach(el => el.classList.remove("selected"));
+                    day.classList.add("selected");
+                    const selectedDate = new Date(year, month, d);
+                    const formattedDate = formatDateForQuery(selectedDate);
+                    fetchMatchesByDate(formattedDate);
+                };
+                calendarGrid.appendChild(day);
+            }
+            const monthNames = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+            calendarMonth.textContent = `${monthNames[month]} ${year}`;
+            todayDate.textContent = today.toLocaleDateString('it-IT');
+        }
 
-    document.addEventListener("DOMContentLoaded", () => {
-        const today = new Date();
-        const todayFormatted = formatDateForQuery(today);
-        fetchMatchesByDate(todayFormatted);
-        renderCalendar();
-        loadLeagues();
-    });
-</script>
+        function loadLeagues() {
+            fetch('/Home/GetLeagues')
+                .then(response => response.json())
+                .then(data => {
+                    const select = document.getElementById("leghe");
+                    select.innerHTML = '<option value="">-- Seleziona Lega --</option>';
+                    data.forEach(league => {
+                        const option = document.createElement("option");
+                        option.value = league.id;
+                        option.textContent = league.name;
+                        select.appendChild(option);
+                    });
+                });
+        }
 
-@section Scripts {
-    <script src="~/js/widgetLoader.js"></script>
+        document.getElementById("leghe").addEventListener("change", function () {
+            const leagueId = this.value;
+            const giornataSelect = document.getElementById("giornata");
+            if (leagueId) {
+                fetch(`/Home/GetRoundsByLeague?leagueId=${leagueId}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        giornataSelect.innerHTML = '';
+                        if (!data.success || data.rounds.length === 0) {
+                            const option = document.createElement("option");
+                            option.textContent = "Nessuna giornata disponibile";
+                            giornataSelect.appendChild(option);
+                            fetchMatchesByLeagueAndRound(null, null);
+                            return;
+                        }
+                        currentSeason = data.season;
+                        data.rounds.forEach(round => {
+                            const option = document.createElement("option");
+                            option.value = round;
+                            option.textContent = round;
+                            giornataSelect.appendChild(option);
+                        });
+                        giornataSelect.value = data.rounds[0];
+                        giornataSelect.dispatchEvent(new Event("change"));
+                    });
+            }
+        });
+
+        document.getElementById("giornata").addEventListener("change", function () {
+            const leagueId = document.getElementById("leghe").value;
+            const round = this.value;
+            fetchMatchesByLeagueAndRound(leagueId, round);
+        });
+
+        function fetchMatchesByLeagueAndRound(leagueId, round) {
+            if (!leagueId || !round) {
+                tbody.innerHTML = '';
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 4;
+                cell.textContent = "Nessuna partita trovata";
+                row.appendChild(cell);
+                tbody.appendChild(row);
+                loadMatchWidget(null);
+                aggiornaPalloniDaMatch(null);
+                return;
+            }
+
+            fetch(`/Home/GetMatchesByLeagueAndRound?leagueId=${leagueId}&round=${round}`)
+                .then(response => response.json())
+                .then(data => {
+                    tbody.innerHTML = '';
+                    if (data.length === 0) {
+                        const row = document.createElement('tr');
+                        const cell = document.createElement('td');
+                        cell.colSpan = 4;
+                        cell.textContent = "Nessuna partita trovata";
+                        row.appendChild(cell);
+                        tbody.appendChild(row);
+                        loadMatchWidget(null);
+                        aggiornaPalloniDaMatch(null);
+                        return;
+                    }
+                    data.forEach(match => {
+                        const row = document.createElement('tr');
+                        row.setAttribute('data-match-id', match.id);
+                        row.innerHTML = `
+                            <td>${match.id}</td>
+                            <td>${match.partita}</td>
+                            <td>${match.data}</td>
+                            <td>${match.risultato}</td>
+                        `;
+                        row.onclick = () => {
+                            document.querySelectorAll('.matches-table tbody tr').forEach(r => r.classList.remove('selected-match'));
+                            row.classList.add('selected-match');
+                            loadMatchWidget(match.id);
+                            aggiornaPalloniDaMatch(match);
+                        };
+                        tbody.appendChild(row);
+                    });
+                    if (data.length > 0) {
+                        const firstMatch = data[0];
+                        const firstMatchRow = tbody.querySelector('tr');
+                        firstMatchRow.classList.add('selected-match');
+                        loadMatchWidget(firstMatch.id);
+                        aggiornaPalloniDaMatch(firstMatch);
+                    }
+                })
+                .catch(error => console.error('Errore nel recupero partite:', error));
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const today = new Date();
+            const todayFormatted = formatDateForQuery(today);
+            fetchMatchesByDate(todayFormatted);
+            renderCalendar();
+            loadLeagues();
+        });
+    </script>
 }

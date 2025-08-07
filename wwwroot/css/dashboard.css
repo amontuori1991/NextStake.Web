@@ -144,3 +144,22 @@ th {
         background-color: rgba(255, 255, 255, 0.05);
     }
 
+.match-icons-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.team-icons {
+    display: flex;
+    gap: 6px;
+}
+
+.match-ball-icon {
+    width: 24px;
+    height: 24px;
+}
+

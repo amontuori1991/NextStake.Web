@@ -54,7 +54,7 @@ namespace NextStake.Web.Controllers
             var upcomingRounds = await _context.Matches
                 .Where(m => m.LeagueId == leagueId &&
                             m.StatusShort == "NS" &&
-                            m.Date >= today) // solo partite future reali
+                            m.Date >= today)
                 .GroupBy(m => m.LeagueRound)
                 .Select(g => new
                 {
@@ -82,15 +82,19 @@ namespace NextStake.Web.Controllers
                 .Include(m => m.HomeTeam)
                 .Include(m => m.AwayTeam)
                 .Where(m => m.Date.Date == selectedDate.Date)
-                .OrderBy(m => m.Id) // Ordina per ID match come richiesto
+                .OrderBy(m => m.Id)
                 .Select(m => new
                 {
-                    Id = m.Id,  // Mostra ID del match
+                    Id = m.Id,
                     Partita = m.HomeTeam.Name + " - " + m.AwayTeam.Name,
                     Data = m.Date.ToString("dd/MM/yyyy"),
                     Risultato = (m.StatusShort == "FT" || m.StatusShort == "AET" || m.StatusShort == "PEN")
                                 ? $"{m.HomeGoal} - {m.AwayGoal}"
-                                : ""
+                                : "",
+                    HomeId = m.HomeId,
+                    AwayId = m.AwayId,
+                    LeagueId = m.LeagueId,
+                    Season = m.Season
                 })
                 .ToListAsync();
 
@@ -110,9 +114,9 @@ namespace NextStake.Web.Controllers
                 .OrderBy(m => m.Id)
                 .Select(m => new
                 {
-                    Id = m.Id,  // nuovo campo per debug
+                    Id = m.Id,
                     Partita = m.HomeTeam.Name + " - " + m.AwayTeam.Name,
-                    Data = m.Date.ToString("dd/MM/yyyy"), // data completa
+                    Data = m.Date.ToString("dd/MM/yyyy"),
                     Risultato = new[] { "FT", "AET", "PEN" }.Contains(m.StatusShort)
                                 ? $"{m.HomeGoal} - {m.AwayGoal}"
                                 : ""
@@ -121,11 +125,75 @@ namespace NextStake.Web.Controllers
 
             return Json(matches);
         }
+        [HttpGet]
+        public JsonResult GetUltimePartite(int teamId, int season, int leagueId)
+        {
+            var ultime = _context.Matches
+                .Where(m =>
+                    (m.HomeId == teamId || m.AwayId == teamId)
+                    && m.Season == season
+                    && m.LeagueId == leagueId
+                    && new[] { "FT", "AET", "PEN" }.Contains(m.StatusShort))
+                .OrderByDescending(m => m.Date)
+                .Take(5)
+                .Select(m => new
+                {
+                    m.Id,
+                    m.Date,
+                    m.HomeId,
+                    m.AwayId,
+                    m.HomeGoal,
+                    m.AwayGoal
+                })
+                .ToList();
+
+            return Json(ultime);
+        }
+
+        [HttpGet]
+        public IActionResult GetLast5MatchesResults(int teamId, int leagueId, int season)
+        {
+            var recentMatches = _context.Matches
+                .Where(m => (m.HomeId == teamId || m.AwayId == teamId)
+                            && m.LeagueId == leagueId
+                            && m.Season == season
+                            && new[] { "FT", "AET", "PEN" }.Contains(m.StatusShort))
+                .OrderByDescending(m => m.Date)
+                .Take(5)
+                .Select(m => new
+                {
+                    m.HomeId,
+                    m.AwayId,
+                    m.HomeGoal,
+                    m.AwayGoal
+                })
+                .ToList();
+
+            var results = recentMatches.Select(m =>
+            {
+                bool isHome = m.HomeId == teamId;
+                int goalsFor = isHome ? (m.HomeGoal ?? 0) : (m.AwayGoal ?? 0);
+                int goalsAgainst = isHome ? (m.AwayGoal ?? 0) : (m.HomeGoal ?? 0);
+
+                string outcome;
+                if (goalsFor > goalsAgainst)
+                    outcome = "Won";
+                else if (goalsFor < goalsAgainst)
+                    outcome = "Lost";
+                else
+                    outcome = "Drow";
+
+
+                return outcome;
+            });
+
+            return Json(results);
+        }
+
 
         [HttpGet]
         public async Task<IActionResult> GetMatchesByLeagueAndRound(int leagueId, string round)
         {
-            // Ricaviamo la stagione più recente tra le partite concluse per quella lega
             var seasonAttuale = await _context.Matches
                 .Where(m => m.LeagueId == leagueId &&
                             (m.StatusShort == "FT" || m.StatusShort == "AET" || m.StatusShort == "PEN"))
@@ -143,7 +211,7 @@ namespace NextStake.Web.Controllers
                  m.Season == seasonAttuale &&
                  !(m.StatusShort == "NS" && m.Date < today))
      .OrderBy(m => m.Date)
-     
+
      .Select(m => new
      {
          Id = m.Id,
@@ -151,7 +219,11 @@ namespace NextStake.Web.Controllers
          Data = m.Date.ToString("dd/MM/yyyy"),
          Risultato = (m.StatusShort == "FT" || m.StatusShort == "AET" || m.StatusShort == "PEN")
                      ? $"{m.HomeGoal} - {m.AwayGoal}"
-                     : ""
+                     : "",
+         HomeId = m.HomeId,
+         AwayId = m.AwayId,
+         LeagueId = m.LeagueId,
+         Season = m.Season
      })
      .ToListAsync();
 
